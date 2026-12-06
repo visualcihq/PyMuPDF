@@ -24,17 +24,24 @@ jobs:
       - uses: actions/setup-python@v5
         with:
           python-version: '3.12'
-      - name: Build PyMuPDF
-        run: pip install -v .
-      - name: Run the tests and render their documents
-        # The tests' own pass or fail is shown here; the images go to VisualCI either way.
+      - name: Build PyMuPDF, run the tests and render their documents
+        # scripts/test.py builds MuPDF and PyMuPDF in a venv, as the upstream
+        # workflows do. The tests' own pass or fail shows here; the images go
+        # to VisualCI either way.
+        # MuPDF 1.28.2's generated bindings don't compile with SWIG 4.4 or
+        # later, so the build uses the swig binary from the swig 4.3.1 wheel.
         continue-on-error: true
-        env:
-          VISUALCI_OUT: ${{ github.workspace }}/visualci-out
-          PYTHONPATH: tests
         run: |
-          pip install pytest fontTools pymupdf-fonts pillow psutil
-          python -m pytest -p visualci_render -q -p no:cacheprovider tests
+          pip install swig==4.3.1
+          SWIG_BIN=$(python -c 'import swig, os; print(os.path.join(swig.BIN_DIR, "swig"))')
+          SWIG_LIB=$(python -c 'import swig, glob, os; print(glob.glob(os.path.join(swig.SWIG_SHARE_DIR, "*"))[0])')
+          python scripts/test.py \
+            -e PYMUPDF_SETUP_SWIG="$SWIG_BIN" \
+            -e SWIG_LIB="$SWIG_LIB" \
+            -e VISUALCI_OUT=${{ github.workspace }}/visualci-out \
+            -e PYTHONPATH=${{ github.workspace }}/tests \
+            -p "-p visualci_render -p no:cacheprovider" \
+            build test
       - uses: DocSpring/visualci/clients/github-action@v0.2.33
         if: ${{ !cancelled() }}
         with:
