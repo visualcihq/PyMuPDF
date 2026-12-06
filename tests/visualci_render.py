@@ -3,7 +3,7 @@ Pytest plugin for VisualCI: renders the pages of every document a test builds.
 
 Load it with `pytest -p visualci_render` (tests/ on PYTHONPATH) and set
 VISUALCI_OUT to a directory. Each document a test creates in memory, or opens
-and then changes, has its first pages rendered with PyMuPDF to
+and then changes (the first five per test), has its first pages rendered with PyMuPDF to
 `$VISUALCI_OUT/<test file>/<test name>/<n>-p<page>.png`, just before the
 document is closed or at the end of the test.
 '''
@@ -16,6 +16,8 @@ import pytest
 
 OUT = os.environ.get('VISUALCI_OUT')
 MAX_PAGES = 4
+# Loop and memory tests build hundreds of documents; the first few are enough.
+MAX_DOCS = 5
 DPI = 96
 
 _docs = []          # documents created or opened during the current test
@@ -36,6 +38,8 @@ def _render(doc):
         # Leave out input files the test only read: a document built in memory,
         # or one the test changed, is output.
         if doc.name and not doc.is_dirty:
+            return
+        if len(_rendered) >= MAX_DOCS:
             return
         _rendered.add(id(doc))
         n = len(_rendered)
