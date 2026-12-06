@@ -19,6 +19,9 @@ MAX_PAGES = 4
 # Loop and memory tests build hundreds of documents; the first few are enough.
 MAX_DOCS = 5
 DPI = 96
+# docs/samples/code-printer.py prints the time of the run and lists the sample
+# files in directory order, so its pages differ between runs of the same commit.
+SKIP = ('code-printer.py',)
 
 _docs = []          # documents created or opened during the current test
 _rendered = set()   # ids of documents already rendered in this test
@@ -74,7 +77,7 @@ if OUT:
 @pytest.hookimpl(hookwrapper=True)
 def pytest_runtest_call(item):
     global _test
-    if not OUT:
+    if not OUT or any(s in item.name for s in SKIP):
         yield
         return
     _docs.clear()
