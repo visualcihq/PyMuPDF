@@ -1,2 +1,6 @@
 project: visualcihq/pymupdf
 threshold: 0.1
+ignore:
+  # docs/samples/code-printer.py prints the time of the run in each page footer.
+  - snapshots: "test_docs_samples.py/test_docs_samples-docs-samples-code-printer.py/*"
+    region: { bottom: 60 }
